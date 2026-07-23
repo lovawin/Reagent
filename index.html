@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RWA Hunter — Claim Portal</title>
+<meta name="description" content="Autonomous trading agent. Token fees become real-world assets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #030604;
+  --bg-2: #070d0a;
+  --bg-3: #0a120e;
+  --green: #00d97e;
+  --green-dim: rgba(0, 217, 126, 0.12);
+  --green-border: rgba(0, 217, 126, 0.15);
+  --green-glow: rgba(0, 217, 126, 0.06);
+  --white: #f0f4f2;
+  --text: #c8d4ce;
+  --text-dim: #6b7d74;
+  --text-faint: #3a4a42;
+  --line: rgba(255, 255, 255, 0.04);
+  --line-hover: rgba(0, 217, 126, 0.2);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Geist', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--green-dim); color: var(--green); }
+
+/* ─── Noise Texture ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' /%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+  opacity: 0.015;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ─── Glow ─── */
+.glow {
+  position: fixed;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  filter: blur(140px);
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(circle, var(--green-glow), transparent 70%);
+  top: -300px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* ─── Nav ─── */
+nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  padding: 1rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(3, 6, 4, 0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--green-border);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.brand-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--white);
+  letter-spacing: -0.01em;
+}
+
+.brand-name span { color: var(--green); }
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.nav-right a {
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 400;
+  transition: color 0.2s;
+}
+
+.nav-right a:hover { color: var(--text); }
+
+.nav-cta {
+  padding: 0.5rem 1.2rem;
+  border: 1px solid var(--green-border);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: var(--green);
+  text-decoration: none;
+  transition: all 0.2s;
+}
+
+.nav-cta:hover {
+  background: var(--green-dim);
+  border-color: var(--green);
+}
+
+@media (max-width: 640px) {
+  .nav-right a:not(.nav-cta) { display: none; }
+}
+
+/* ─── Layout ─── */
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+/* ─── Hero ─── */
+.hero {
+  position: relative;
+  z-index: 2;
+  padding: 10rem 0 4rem;
+  text-align: center;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  margin-bottom: 2rem;
+  letter-spacing: 0.02em;
+}
+
+.hero-eyebrow .live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: blink 2.5s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.hero h1 {
+  font-size: clamp(2.2rem, 5.5vw, 3.8rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: var(--white);
+  margin-bottom: 1.5rem;
+}
+
+.hero h1 em {
+  font-style: normal;
+  color: var(--green);
+}
+
+.hero p {
+  font-size: 1.05rem;
+  color: var(--text-dim);
+  max-width: 480px;
+  margin: 0 auto 2.5rem;
+  line-height: 1.65;
+}
+
+.hero-cta {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 0.85rem 1.75rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: none;
+}
+
+.btn-fill {
+  background: var(--green);
+  color: var(--bg);
+}
+
+.btn-fill:hover {
+  background: #00f088;
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost:hover {
+  border-color: var(--line-hover);
+  color: var(--white);
+}
+
+/* ─── Stats ─── */
+.stats {
+  position: relative;
+  z-index: 2;
+  padding: 3rem 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.stats-inner {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+}
+
+.stat {
+  text-align: center;
+  padding: 0 1rem;
+  border-right: 1px solid var(--line);
+}
+
+.stat:last-child { border-right: none; }
+
+.stat-value {
+  font-family: 'Geist Mono', monospace;
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: var(--white);
+  letter-spacing: -0.02em;
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 640px) {
+  .stats-inner { grid-template-columns: repeat(2, 1fr); }
+  .stat { border-right: none; border-bottom: 1px solid var(--line); padding: 1rem; }
+  .stat:nth-child(3), .stat:nth-child(4) { border-bottom: none; }
+  .stat:nth-child(odd) { border-right: 1px solid var(--line); }
+}
+
+/* ─── Sections ─── */
+section.block {
+  position: relative;
+  z-index: 2;
+  padding: 6rem 0;
+}
+
+.section-eyebrow {
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--green);
+  margin-bottom: 0.75rem;
+  letter-spacing: 0.02em;
+}
+
+.section-title {
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+  font-weight: 600;
+  color: var(--white);
+  letter-spacing: -0.03em;
+  margin-bottom: 0.75rem;
+  line-height: 1.2;
+}
+
+.section-desc {
+  color: var(--text-dim);
+  font-size: 0.95rem;
+  max-width: 440px;
+  margin-bottom: 3rem;
+}
+
+/* ─── Steps ─── */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 60px 1fr 2fr;
+  gap: 2rem;
+  padding: 2.5rem 0;
+  border-top: 1px solid var(--line);
+  align-items: start;
+}
+
+.step:last-child { border-bottom: 1px solid var(--line); }
+
+.step-num {
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--text-faint);
+  padding-top: 0.15rem;
+}
+
+.step-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--white);
+  letter-spacing: -0.01em;
+}
+
+.step-desc {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .step { grid-template-columns: 40px 1fr; }
+  .step-desc { grid-column: 2; margin-top: 0.5rem; }
+}
+
+/* ─── Features ─── */
+.features {
+  border-top: 1px solid var(--line);
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+}
+
+.feature {
+  padding: 2rem 1.5rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transition: background 0.2s;
+}
+
+.feature:hover {
+  background: var(--bg-2);
+}
+
+.feature:nth-child(3n) { border-right: none; }
+
+.feature h3 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--white);
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.01em;
+}
+
+.feature p {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  line-height: 1.55;
+}
+
+@media (max-width: 768px) {
+  .features-grid { grid-template-columns: 1fr; }
+  .feature { border-right: none; }
+}
+
+/* ─── Claim ─── */
+.claim {
+  text-align: center;
+  padding: 8rem 0 6rem;
+}
+
+.claim-card {
+  max-width: 440px;
+  margin: 3rem auto 0;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 2.5rem 2rem;
+  text-align: left;
+}
+
+.claim-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+.claim-row:last-of-type { border-bottom: none; }
+
+.claim-row-label {
+  color: var(--text-dim);
+}
+
+.claim-row-value {
+  color: var(--white);
+  font-family: 'Geist Mono', monospace;
+}
+
+.claim-row-value.active {
+  color: var(--green);
+}
+
+.btn-claim {
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: 0.9rem;
+  background: var(--green);
+  color: var(--bg);
+  border: none;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-claim:hover:not(:disabled) {
+  background: #00f088;
+}
+
+.btn-claim:disabled {
+  background: var(--bg-3);
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+
+.claim-foot {
+  margin-top: 1.25rem;
+  font-size: 0.75rem;
+  color: var(--text-faint);
+  line-height: 1.5;
+}
+
+/* ─── Footer ─── */
+footer {
+  position: relative;
+  z-index: 2;
+  padding: 2.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.footer-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.footer-copy {
+  font-size: 0.8rem;
+  color: var(--text-faint);
+}
+
+.footer-links {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.footer-links a {
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 0.8rem;
+  transition: color 0.2s;
+}
+
+.footer-links a:hover { color: var(--green); }
+
+/* ─── Reveal ─── */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 3px; }
+
+/* ─── Modal ─── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.modal-overlay.active { display: flex; }
+
+.modal {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 2rem;
+  max-width: 380px;
+  width: 100%;
+}
+
+.modal h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--white);
+  margin-bottom: 0.5rem;
+}
+
+.modal p {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin-bottom: 1.5rem;
+}
+
+.modal .btn-close {
+  padding: 0.6rem 1.5rem;
+  background: var(--bg-3);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+
+.modal .btn-close:hover {
+  border-color: var(--line-hover);
+  color: var(--green);
+}
+</style>
+</head>
+<body>
+
+<div class="glow"></div>
+
+<nav>
+  <a href="#" class="brand">
+    <div class="brand-mark">🏹</div>
+    <div class="brand-name">RWA<span>Hunter</span></div>
+  </a>
+  <div class="nav-right">
+    <a href="#how">How it works</a>
+    <a href="#features">Features</a>
+    <a href="#claim" class="nav-cta">Claim</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-eyebrow">
+    <span class="live"></span>
+    ROBINHOOD CHAIN · LONG.XYZ
+  </div>
+  <h1>Token fees become<br><em>real-world assets.</em></h1>
+  <p>An autonomous trading agent that converts token fees into tokenized stock. Hold the token, claim RWAs.</p>
+  <div class="hero-cta">
+    <a href="#claim" class="btn btn-fill">Claim RWA →</a>
+    <a href="#how" class="btn btn-ghost">How it works</a>
+  </div>
+</div>
+
+</div>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="container">
+    <div class="stats-inner">
+      <div class="stat">
+        <div class="stat-value" id="stat-rwa">--</div>
+        <div class="stat-label">RWAs Distributed</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-holders">--</div>
+        <div class="stat-label">Holders</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-volume">--</div>
+        <div class="stat-label">Fees Captured</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-peg">--</div>
+        <div class="stat-label">Pegged Asset</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- How It Works -->
+<section class="block" id="how">
+  <div class="section-eyebrow reveal">HOW IT WORKS</div>
+  <h2 class="section-title reveal">From trade to real-world asset.</h2>
+  <p class="section-desc reveal">No extra tax. No friction. Just fees doing something useful for once.</p>
+
+  <div class="steps">
+    <div class="step reveal">
+      <div class="step-num">01</div>
+      <div class="step-title">Fees accumulate</div>
+      <div class="step-desc">Every swap on the Long.xyz Uniswap v4 pool generates trading fees. The agent captures them automatically.</div>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">02</div>
+      <div class="step-title">Agent buys RWAs</div>
+      <div class="step-desc">Accumulated fees are used to purchase tokenized Robinhood stock tokens via on-chain RFQ and AMM venues.</div>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">03</div>
+      <div class="step-title">Holders claim</div>
+      <div class="step-desc">Token holders claim their proportional share of accumulated RWAs directly from this portal.</div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<!-- Features -->
+<section class="block features" id="features">
+  <div class="container">
+    <div class="section-eyebrow reveal">FEATURES</div>
+    <h2 class="section-title reveal">Built for the long game.</h2>
+    <p class="section-desc reveal">Transparent. Autonomous. Pegged to real value.</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature reveal">
+      <h3>On-chain</h3>
+      <p>Every fee capture, every RWA purchase, every distribution — fully verifiable on Robinhood Chain.</p>
+    </div>
+    <div class="feature reveal">
+      <h3>Chainlink feeds</h3>
+      <p>Real-time price oracles ensure accurate valuations and fair distributions.</p>
+    </div>
+    <div class="feature reveal">
+      <h3>Blue-chip pegged</h3>
+      <p>The token is pegged to a blue-chip stock, giving holders real equity exposure.</p>
+    </div>
+    <div class="feature reveal">
+      <h3>Non-custodial</h3>
+      <p>Your tokens, your wallet, your claim. The agent only distributes what it earns.</p>
+    </div>
+    <div class="feature reveal">
+      <h3>Live on X</h3>
+      <p>Real-time updates on trades, distributions, and stats posted to Twitter.</p>
+    </div>
+    <div class="feature reveal">
+      <h3>ERC-20 standard</h3>
+      <p>Stock tokens are standard ERC-20s. Hold or transfer in any compatible wallet.</p>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+
+<!-- Claim -->
+<section class="block claim" id="claim">
+  <div class="section-eyebrow reveal" style="text-align:center">CLAIM</div>
+  <h2 class="section-title reveal" style="text-align:center">Claim your real-world assets.</h2>
+  <p class="section-desc reveal" style="margin-left:auto;margin-right:auto;text-align:center">Connect your wallet to view and claim your RWA allocation.</p>
+
+  <div class="claim-card reveal">
+    <div class="claim-row">
+      <span class="claim-row-label">Wallet</span>
+      <span class="claim-row-value" id="wallet-status">Not connected</span>
+    </div>
+    <div class="claim-row">
+      <span class="claim-row-label">Token balance</span>
+      <span class="claim-row-value" id="token-balance">--</span>
+    </div>
+    <div class="claim-row">
+      <span class="claim-row-label">RWA allocation</span>
+      <span class="claim-row-value" id="claim-value">--</span>
+    </div>
+    
+    <button class="btn-claim" id="btn-connect" onclick="connectWallet()">Connect wallet</button>
+    <button class="btn-claim" id="btn-claim" style="display:none" onclick="claimRWA()" disabled>No claim available</button>
+    
+    <p class="claim-foot">
+      Claims are proportional to token holdings at the time of distribution.<br>
+      Only verified holders are eligible.
+    </p>
+  </div>
+</section>
+
+</div>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-copy">© 2026 RWA Hunter · Robinhood Chain</div>
+      <div class="footer-links">
+        <a href="https://x.com/rwagentrh" target="_blank">X / Twitter</a>
+        <a href="https://app.long.xyz" target="_blank">Long.xyz</a>
+        <a href="https://docs.robinhood.com/chain" target="_blank">Docs</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<script>
+// Reveal on scroll
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      obs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// Wallet
+async function connectWallet() {
+  const btn = document.getElementById('btn-connect');
+  const status = document.getElementById('wallet-status');
+
+  if (typeof window.ethereum !== 'undefined') {
+    try {
+      btn.textContent = 'Connecting...';
+      btn.disabled = true;
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      const addr = accounts[0];
+      
+      status.textContent = addr.slice(0, 6) + '...' + addr.slice(-4);
+      status.classList.add('active');
+      
+      btn.style.display = 'none';
+      const claimBtn = document.getElementById('btn-claim');
+      claimBtn.style.display = 'block';
+      
+      // TODO: fetch real data from claim contract
+      document.getElementById('token-balance').textContent = '--';
+      document.getElementById('claim-value').textContent = '--';
+    } catch (err) {
+      btn.textContent = 'Connect wallet';
+      btn.disabled = false;
+      showModal('Connection failed', err.message || 'Could not connect to wallet.');
+    }
+  } else {
+    showModal('No wallet', 'Install a Robinhood Chain compatible wallet to claim.');
+  }
+}
+
+function claimRWA() {
+  showModal('No active distribution', 'There are no RWAs to claim at this time. Distributions will be announced on X.');
+}
+
+function showModal(title, msg) {
+  document.getElementById('modal-content').innerHTML = 
+    '<h3>' + title + '</h3><p>' + msg + '</p><button class="btn-close" onclick="closeModal()">Dismiss</button>';
+  document.getElementById('modal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('active');
+}
+
+document.getElementById('modal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeModal();
+});
+</script>
+
+</body>
+</html>
